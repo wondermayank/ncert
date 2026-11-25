@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NCERT Buddy</title>
+<link rel="canonical" href="https://ncert.thunderstudy.online/">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#dcebff;--white:#fff;--blue:#4a8cff;--deep:#17356b;--soft:#7ba9f5;
+--clay:8px 10px 22px rgba(60,110,200,.28),inset -5px -6px 12px rgba(80,130,220,.18),inset 5px 6px 12px #fff;
+--bclay:6px 8px 18px rgba(40,90,190,.38),inset -4px -5px 10px rgba(10,50,150,.35),inset 4px 5px 10px rgba(255,255,255,.4)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--sky);color:var(--deep);font:500 16px/1.55 Nunito,system-ui,sans-serif}
+main{height:100%;max-width:720px;margin:auto;display:flex;flex-direction:column;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+header,.picks select,.msg,form{background:var(--white);box-shadow:var(--clay)}
+header{display:flex;align-items:center;gap:14px;border-radius:32px;padding:14px 18px}
+.bot{width:58px;height:50px;border-radius:22px;background:var(--blue);box-shadow:var(--bclay);display:flex;justify-content:center;align-items:center;gap:11px;flex:none}
+.bot i{width:10px;height:14px;border-radius:9px;background:#fff}
+.busy .bot i{animation:blink .8s infinite}
+@keyframes blink{50%{height:3px}}
+h1{font:700 26px/1.1 'Baloo 2',sans-serif}
+header p{font-size:14px}
+.picks{display:flex;flex-wrap:wrap;gap:12px}
+header a{color:#1d5fd0;font-weight:700}details{margin-top:8px;font-size:13px}summary{cursor:pointer;font-weight:700}
+select{flex:1 1 55%;min-width:0;background:#fff;box-shadow:var(--clay);border:0;border-radius:20px;padding:12px 14px;font:700 15px Nunito,sans-serif;color:var(--deep)}
+.picks select:nth-child(odd){flex:1 1 30%}
+#chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding:8px 8px 18px}
+.msg{max-width:90%;border-radius:26px 26px 26px 8px;padding:13px 17px;white-space:pre-wrap;overflow-wrap:anywhere;flex:none}
+.me{align-self:flex-end;background:var(--blue);color:#fff;box-shadow:var(--bclay);border-radius:26px 26px 8px 26px}
+.msg small{display:block;margin-top:8px;color:#4668a5;font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+button{border:0;cursor:pointer;font:700 14px Nunito,sans-serif;border-radius:18px;padding:10px 15px;color:var(--deep);background:#eef5ff;box-shadow:var(--clay);text-align:left}
+button:active{transform:scale(.96)}
+:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+form{display:flex;gap:10px;padding:9px;border-radius:30px}
+input{flex:1;min-width:0;border:0;background:transparent;font:500 16px Nunito,sans-serif;color:var(--deep);padding:0 10px}
+form button{background:var(--blue);color:#fff;box-shadow:var(--bclay);padding:12px 20px;border-radius:22px}
+button:disabled{opacity:.55}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header id="head"><div class="bot" aria-hidden="true"><i></i><i></i></div><div><h1>NCERT Buddy</h1><p><a href="https://ncert.thunderstudy.online/">ncert.thunderstudy.online</a></p></div></header>
+<div class="picks"><select id="grade" aria-label="Class"></select><select id="subject" aria-label="Subject"></select><select id="mode" aria-label="Learning mode"><option value="explain">Explain</option><option value="exam">Exam answer</option><option value="deep">Deep dive</option><option value="revise">Quick revision</option><option value="quiz">Quiz me</option><option value="socratic">Guide me</option></select><select id="chapter" aria-label="Chapter"></select></div>
+<div id="chat" aria-live="polite"></div>
+<form id="form"><input id="q" placeholder="Ask your question" autocomplete="off" maxlength="800" aria-label="Your question"><button id="send">Ask</button></form>
+</main>
+<script>
+const $=id=>document.getElementById(id), cache={};
+let index={}, chapters={}, busy=false, past=[];
+const STOP=new Set("a an the is are was were be of to in on for and or what why how when who which does do did explain define describe give me about with it its this that these those can you please tell by from as between".split(" "));
+const words=t=>(t.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]).map(w=>w.length>3?w.replace(/s$/,""):w);
+function add(text,mine){const d=document.createElement("div");d.className="msg"+(mine?" me":"");d.textContent=text;$("chat").append(d);d.scrollIntoView({block:mine?"end":"start"});return d}
+function fillSubjects(){$("subject").replaceChildren(...index[$("grade").value].map(s=>new Option(s.name,s.file)));pickSubject()}
+function pickSubject(){const list=chapters[$("subject").value]||[];past=[];$("chapter").replaceChildren(new Option(list.length?"Pick a chapter":"No chapter list",""),...list.map(c=>new Option(c)));$("chapter").disabled=!list.length;suggest()}
+function reveal(el,label,text){const d=document.createElement("details"),s=document.createElement("summary");s.textContent=label;d.append(s,text);el.append(d)}
+async function load(file){
+  if(!cache[file]){
+    const r=await fetch("data/"+file); if(!r.ok) throw new Error("data");
+    const d=await r.json(), df={};
+    d.tok=d.q.map(([t,q])=>{const s=new Set(words(t+" "+q));s.forEach(w=>df[w]=(df[w]||0)+1);return s});
+    d.df=df; cache[file]=d;
+  }
+  return cache[file];
+}
+function search(d,text){
+  const terms=[...new Set(words(text).filter(w=>!STOP.has(w)))];
+  const weight=w=>Math.log(1+d.q.length/(1+(d.df[w]||0)));
+  const total=terms.reduce((n,w)=>n+weight(w),0);
+  if(!total) return [];
+  return d.tok.map((s,i)=>{const hit=terms.reduce((n,w)=>n+(s.has(w)?weight(w):0),0);return{i,score:hit/total,rank:hit/total-s.size*.002}})
+    .filter(x=>x.score>.3).sort((a,b)=>b.rank-a.rank).slice(0,5);
+}
+async function suggest(){
+  const file=$("subject").value;
+  try{
+    const d=await load(file); if(file!==$("subject").value) return;
+    $("chat").querySelector(".chips")?.remove();
+    const box=document.createElement("div");box.className="chips";
+    for(let n=0;n<3;n++){const q=d.q[Math.floor(Math.random()*d.q.length)][1];const b=document.createElement("button");b.type="button";b.textContent=q;b.onclick=()=>ask(q);box.append(b)}
+    $("chat").append(box);
+  }catch{add("This subject did not load. Check your internet and pick it again.")}
+}
+async function ask(text){
+  if(busy||!text.trim()) return;
+  busy=true;$("send").disabled=true;$("head").classList.add("busy");
+  add(text,true);$("q").value="";
+  const out=add("Thinking…");
+  try{
+    const d=await load($("subject").value), mode=$("mode").value;
+    let found=search(d,text);
+    if(!found.length&&past.length) found=search(d,past[past.length-2].text+" "+text);
+    const context=found.map(({i})=>{const [t,q,a,e]=d.q[i];return `Topic: ${t}\nNotes: ${d.e[e]}\nQ: ${q}\nA: ${a}`}).join("\n\n");
+    let ai="";
+    if(found.length){try{const r=await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:text,context,mode,history:past.slice(-4)})});if(r.ok)ai=(await r.json()).answer}catch{}}
+    const note=document.createElement("small");
+    if(ai){out.textContent=ai;note.textContent="AI answer";out.append(note)}
+    else if(found.length&&(mode==="quiz"||found[0].score>.55)){
+      if(mode==="quiz"){out.textContent="Try these, then open the answers.";found.slice(0,3).forEach(({i})=>reveal(out,d.q[i][1],d.q[i][2]))}
+      else{const [t,q,ans]=d.q[found[0].i];out.textContent=ans;note.textContent=`Closest saved question: ${q} (${t})`;out.append(note)}
+    } else out.textContent="I could not find this here. Check the class and subject, or ask with the main topic name.";
+    if(found.length&&mode!=="quiz") reveal(out,"Notes used",found.slice(0,3).map(({i})=>`${d.q[i][0]}: ${d.q[i][1]}`).join("\n"));
+    past.push({role:"user",text},{role:"assistant",text:ai||(found.length?d.q[found[0].i][2]:"")});
+    answerTools(out);
+  }catch{out.textContent="The notes did not load. Check your internet and ask again."}
+  busy=false;$("send").disabled=false;$("head").classList.remove("busy");
+}
+$("form").onsubmit=e=>{e.preventDefault();ask($("q").value)};
+$("grade").onchange=fillSubjects;$("subject").onchange=pickSubject;
+$("chapter").onchange=()=>{const c=$("chapter").value;if(c)ask(c)};
+add("Hi! Pick your class and subject, then ask me anything or tap a question below.");
+Promise.all(["index","chapters"].map(n=>fetch(`data/${n}.json`).then(r=>r.json()))).then(([j,c])=>{index=j;chapters=c;$("grade").replaceChildren(...Object.keys(j).map(g=>new Option("Class "+g,g)));$("grade").value="10";fillSubjects()}).catch(()=>add("Open this on a web server or Cloudflare. The notes cannot load from a plain file."));
+</script>
+<script src="study.js"></script>
+</body>
+</html>
