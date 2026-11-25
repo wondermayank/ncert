@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NCERT Buddy</title>
 <link rel="canonical" href="https://ncert.thunderstudy.online/">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#4a8cff">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{--sky:#dcebff;--white:#fff;--blue:#4a8cff;--deep:#17356b;--soft:#7ba9f5;
@@ -13,7 +18,20 @@
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{background:var(--sky);color:var(--deep);font:500 16px/1.55 Nunito,system-ui,sans-serif}
-main{height:100%;max-width:720px;margin:auto;display:flex;flex-direction:column;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+main{height:100%;max-width:1100px;margin:auto;display:flex;gap:14px;padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+#col{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+#side{flex:none;width:290px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.picks{display:flex;flex-direction:column;gap:10px}.picks select{flex:none}
+.lab{font:700 18px 'Baloo 2',sans-serif;padding-left:6px}
+.list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px 6px 14px}.list button{width:100%;flex:none}.list p{padding:6px}
+.list button.on{background:var(--blue);color:#fff;box-shadow:var(--bclay)}
+#head{flex-wrap:wrap}#head .install{width:100%;margin:0}
+.top,#scrim{display:none}
+@media(max-width:859px){main{display:block}#col{height:100%}
+#side{position:fixed;z-index:20;inset:0 auto 0 0;width:min(86vw,320px);background:var(--sky);padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));transform:translateX(-105%);transition:transform .35s;box-shadow:8px 0 30px rgba(40,90,190,.3)}
+#side.open{transform:none}#side.open~#scrim{display:block;position:fixed;inset:0;z-index:15;background:rgba(23,53,107,.35)}
+.top{display:flex;align-items:center;gap:12px;flex:none}.top b{font:700 22px 'Baloo 2',sans-serif}}
+
 header,.picks select,.msg,form{background:var(--white);box-shadow:var(--clay)}
 header{display:flex;align-items:center;gap:14px;border-radius:32px;padding:14px 18px}
 .bot{width:58px;height:50px;border-radius:22px;background:var(--blue);box-shadow:var(--bclay);display:flex;justify-content:center;align-items:center;gap:11px;flex:none}
@@ -22,10 +40,10 @@ header{display:flex;align-items:center;gap:14px;border-radius:32px;padding:14px 
 @keyframes blink{50%{height:3px}}
 h1{font:700 26px/1.1 'Baloo 2',sans-serif}
 header p{font-size:14px}
-.picks{display:flex;flex-wrap:wrap;gap:12px}
+
 header a{color:#1d5fd0;font-weight:700}details{margin-top:8px;font-size:13px}summary{cursor:pointer;font-weight:700}
-select{flex:1 1 55%;min-width:0;background:#fff;box-shadow:var(--clay);border:0;border-radius:20px;padding:12px 14px;font:700 15px Nunito,sans-serif;color:var(--deep)}
-.picks select:nth-child(odd){flex:1 1 30%}
+select{min-width:0;background:#fff;box-shadow:var(--clay);border:0;border-radius:20px;padding:12px 14px;font:700 15px Nunito,sans-serif;color:var(--deep)}
+
 #chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding:8px 8px 18px}
 .msg{max-width:90%;border-radius:26px 26px 26px 8px;padding:13px 17px;white-space:pre-wrap;overflow-wrap:anywhere;flex:none}
 .me{align-self:flex-end;background:var(--blue);color:#fff;box-shadow:var(--bclay);border-radius:26px 26px 8px 26px}
@@ -43,19 +61,28 @@ button:disabled{opacity:.55}
 </head>
 <body>
 <main>
+<aside id="side" aria-label="Menu">
 <header id="head"><div class="bot" aria-hidden="true"><i></i><i></i></div><div><h1>NCERT Buddy</h1><p><a href="https://ncert.thunderstudy.online/">ncert.thunderstudy.online</a></p></div></header>
-<div class="picks"><select id="grade" aria-label="Class"></select><select id="subject" aria-label="Subject"></select><select id="mode" aria-label="Learning mode"><option value="explain">Explain</option><option value="exam">Exam answer</option><option value="deep">Deep dive</option><option value="revise">Quick revision</option><option value="quiz">Quiz me</option><option value="socratic">Guide me</option></select><select id="chapter" aria-label="Chapter"></select></div>
+<div class="picks"><select id="grade" aria-label="Class"></select><select id="subject" aria-label="Subject"></select><select id="mode" aria-label="Learning mode"><option value="explain">Explain</option><option value="exam">Exam answer</option><option value="deep">Deep dive</option><option value="revise">Quick revision</option><option value="quiz">Quiz me</option><option value="socratic">Guide me</option></select></div>
+<h2 class="lab">Chapters</h2>
+<div id="chapter" class="list"></div>
+</aside>
+<div id="scrim"></div>
+<section id="col">
+<div class="top"><button id="menu" type="button" aria-label="Open menu">☰</button><b>NCERT Buddy</b></div>
 <div id="chat" aria-live="polite"></div>
 <form id="form"><input id="q" placeholder="Ask your question" autocomplete="off" maxlength="800" aria-label="Your question"><button id="send">Ask</button></form>
+</section>
 </main>
 <script>
 const $=id=>document.getElementById(id), cache={};
-let index={}, chapters={}, busy=false, past=[];
+let index={}, chapters={}, hints={}, busy=false, past=[];
 const STOP=new Set("a an the is are was were be of to in on for and or what why how when who which does do did explain define describe give me about with it its this that these those can you please tell by from as between".split(" "));
 const words=t=>(t.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]).map(w=>w.length>3?w.replace(/s$/,""):w);
 function add(text,mine){const d=document.createElement("div");d.className="msg"+(mine?" me":"");d.textContent=text;$("chat").append(d);d.scrollIntoView({block:mine?"end":"start"});return d}
 function fillSubjects(){$("subject").replaceChildren(...index[$("grade").value].map(s=>new Option(s.name,s.file)));pickSubject()}
-function pickSubject(){const list=chapters[$("subject").value]||[];past=[];$("chapter").replaceChildren(new Option(list.length?"Pick a chapter":"No chapter list",""),...list.map(c=>new Option(c)));$("chapter").disabled=!list.length;suggest()}
+function pickSubject(){const list=chapters[$("subject").value]||[],box=$("chapter");past=[];box.value="";
+  box.replaceChildren(...(list.length?list.map(c=>{const b=document.createElement("button");b.type="button";b.textContent=c;b.onclick=()=>{box.value=c;box.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));$("side").classList.remove("open");ask(c)};return b}):[Object.assign(document.createElement("p"),{textContent:"No chapter list for this subject yet."})]));suggest()}
 function reveal(el,label,text){const d=document.createElement("details"),s=document.createElement("summary");s.textContent=label;d.append(s,text);el.append(d)}
 async function load(file){
   if(!cache[file]){
@@ -110,9 +137,9 @@ async function ask(text){
 }
 $("form").onsubmit=e=>{e.preventDefault();ask($("q").value)};
 $("grade").onchange=fillSubjects;$("subject").onchange=pickSubject;
-$("chapter").onchange=()=>{const c=$("chapter").value;if(c)ask(c)};
+$("menu").onclick=()=>$("side").classList.toggle("open");$("scrim").onclick=()=>$("side").classList.remove("open");
 add("Hi! Pick your class and subject, then ask me anything or tap a question below.");
-Promise.all(["index","chapters"].map(n=>fetch(`data/${n}.json`).then(r=>r.json()))).then(([j,c])=>{index=j;chapters=c;$("grade").replaceChildren(...Object.keys(j).map(g=>new Option("Class "+g,g)));$("grade").value="10";fillSubjects()}).catch(()=>add("Open this on a web server or Cloudflare. The notes cannot load from a plain file."));
+Promise.all(["index","chapters"].map(n=>fetch(`data/${n}.json`).then(r=>r.json()))).then(([j,c])=>{index=j;for(const k in c)c[k]=c[k].map(x=>{const [t,hn]=x.split(" | ");if(hn)hints[t]=hn;return t});chapters=c;$("grade").replaceChildren(...Object.keys(j).map(g=>new Option("Class "+g,g)));$("grade").value="10";fillSubjects()}).catch(()=>add("Open this on a web server or Cloudflare. The notes cannot load from a plain file."));
 </script>
 <script src="study.js"></script>
 </body>

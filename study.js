@@ -5,10 +5,14 @@ const btn=(label,fn,cls="")=>{const b=el("button",label,cls);b.type="button";b.o
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 document.head.append(el("style",`
 .row button{flex:none;white-space:nowrap}.row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
-.dock{display:flex;gap:10px;overflow-x:auto;flex:none;height:104px;padding:0 14px;margin:-40px 0 -38px;position:relative;z-index:1;pointer-events:none;scrollbar-width:none}
-.dock button{pointer-events:auto;flex:none;width:118px;height:82px;margin-top:40px;padding:9px 6px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;white-space:nowrap;border-radius:22px;font-size:13px;transition:transform .45s cubic-bezier(.3,1.8,.5,1),background .2s}
-.dock small{opacity:0;transition:opacity .2s}.dock button.on{transform:translateY(-36px) rotate(-3deg);background:var(--blue);color:#fff;box-shadow:var(--bclay);animation:pop .5s}.dock button.on small{opacity:1}
-@keyframes pop{40%{scale:1.12}70%{scale:.96}}
+.dock{display:flex;gap:12px;overflow-x:auto;flex:none;height:210px;padding:70px 16px 0;margin:-70px 0 -82px;position:relative;z-index:1;pointer-events:none;scrollbar-width:none;transition:margin-top .5s cubic-bezier(.3,1.4,.5,1)}.dock::-webkit-scrollbar{display:none}.dock.up{margin-top:-4px}
+.dock button.pc{pointer-events:auto;flex:none;width:100px;height:140px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;text-align:center;white-space:normal;border-radius:22px;background:#fff;border:2px solid #cfe1ff;transform-origin:50% 100%;transition:transform .5s cubic-bezier(.3,1.7,.5,1),background .25s,color .25s}
+.dock button.pc:nth-child(odd){transform:rotate(-2deg)}.dock button.pc:nth-child(even){transform:rotate(2deg)}.dock button.pc:hover{transform:translateY(-8px) rotate(0)}
+.pc .ci{font-size:30px;line-height:1.15;margin-top:2px}.pc b{font:700 13px/1.3 Nunito,sans-serif}.pc small{margin-top:auto;margin-bottom:6px;font-size:11px;line-height:1.3;color:#4668a5}
+.pc .s2{display:none}.dock button.pc.on{transform:translateY(-66px) rotate(0) scale(1.06);background:var(--blue);color:#fff;border-color:#fff;box-shadow:var(--bclay);animation:pop .55s}.pc.on small{color:#e6f0ff}.pc.on .s1{display:none}.pc.on .s2{display:block}
+@keyframes pop{40%{scale:1.14}70%{scale:.97}}
+.install{margin-left:auto;flex:none;padding:9px 13px}header>div:nth-child(2){min-width:0}header p{overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){.dock,.dock button.pc{transition:none}}
 #form{position:relative;z-index:2}.menu{display:flex;flex-direction:column;gap:8px;flex:none;max-height:40%;overflow:auto;padding:8px;position:relative;z-index:3}.menu[hidden]{display:none}
 #panel{position:fixed;inset:0;z-index:5;background:var(--sky);overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}#panel[hidden]{display:none}
 .wrap{max-width:680px;margin:auto}.block{background:#fff;box-shadow:var(--clay);border-radius:26px;padding:16px;margin:16px 0;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -25,9 +29,9 @@ function open(title){
 }
 // rows that match a chapter or topic name
 async function pick(name){
-  const d=await load($("subject").value);
-  const terms=[...new Set(words(name).filter(w=>!STOP.has(w)))];
-  return {d,rows:d.q.map((r,i)=>{const t=new Set(words(r[0]));const s=terms.reduce((n,w)=>n+(t.has(w)?2:d.tok[i].has(w)?1:0),0);return{r,s:s/(terms.length||1)}})
+  const d=await load($("subject").value),T=x=>[...new Set(words(x).filter(w=>!STOP.has(w)))],terms=T(name),hint=T(hints[name]||"");
+  const sc=(ts,t,i)=>ts.reduce((n,w)=>n+(t.has(w)?2:d.tok[i].has(w)?1:0),0);
+  return {d,rows:d.q.map((r,i)=>{const t=new Set(words(r[0]));return{r,s:Math.max(sc(terms,t,i)/(terms.length||1),sc(hint,t,i)/2)}})
     .filter(x=>x.s>=.7).sort((a,b)=>b.s-a.s).map(x=>x.r)};
 }
 async function study(kind,name){
@@ -93,10 +97,11 @@ file.onchange=async()=>{
 // floating cards tucked into the chat bar, plus @ commands
 const TOOLS=[["flashcards","🃏","Flashcards"],["mock","📝","Mock test"],["cheatsheet","📄","Cheatsheet"],["imp","⭐","Imp Qs"],["voice","🎤","Voice"],["photo","📸","Photo"]];
 const KIND={flashcards:"cards",mock:"mock",cheatsheet:"sheet",imp:"imp"};
+const DESC={flashcards:"Flip and learn",mock:"10 questions",cheatsheet:"Chapter notes",imp:"Top questions",voice:"Ask by voice",photo:"Snap a doubt"};
 let selected="";
 const dock=el("div","","dock"),menu=el("div","","menu");menu.hidden=true;
 function select(key){
-  selected=key;
+  selected=key;dock.classList.toggle("up",!!key);
   dock.querySelectorAll("button").forEach(b=>{const on=b.dataset.key===key;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
   const t=TOOLS.find(x=>x[0]===key);
   $("q").placeholder=t?`Chapter name for ${t[2]}`:"Ask, or type @";$("send").textContent=t?"Make":"Ask";
@@ -107,7 +112,7 @@ function use(key){
   if(key==="photo")return file.click();
   select(selected===key?"":key);
 }
-TOOLS.forEach(([key,icon,label])=>{const b=btn("",()=>use(key));b.dataset.key=key;b.append(el("span",`${icon} ${label}`),el("small",KIND[key]?"Selected ✓":"Tap"));dock.append(b)});
+TOOLS.forEach(([key,icon,label])=>{const b=btn("",()=>use(key),"pc");b.dataset.key=key;b.append(el("span",icon,"ci"),el("b",label),el("small",DESC[key],"s1"),el("small","Selected ✓","s2"));dock.append(b)});
 const baseAsk=window.ask;
 window.ask=raw=>{
   let text=raw.trim();const m=text.match(/^@(\w*)\s*([\s\S]*)$/);
@@ -129,4 +134,16 @@ $("q").addEventListener("input",()=>{
   menu.replaceChildren(...list.map(([key,icon,label])=>btn(`${icon} @${key}  ${label}`,()=>{$("q").value="";if(KIND[key]){select(key);menu.hidden=true;$("q").focus()}else use(key)})));
 });
 $("form").before(menu,dock);select("");
+// install as an app
+let deferred=null;
+const inst=btn("📲 Install",async()=>{
+  if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;inst.hidden=true;return}
+  add("To install: tap the Share button in Safari, then Add to Home Screen.");
+},"install");
+inst.hidden=true;$("head").append(inst);
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+if(!standalone&&/iphone|ipad|ipod/i.test(navigator.userAgent))inst.hidden=false;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;if(!standalone)inst.hidden=false});
+addEventListener("appinstalled",()=>{inst.hidden=true});
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 })();
